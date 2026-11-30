@@ -47,6 +47,19 @@
     .modal-overlay.open{display:flex;}
     .modal{background:var(--surface);border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,0.2);width:100%;max-width:700px;max-height:92vh;overflow-y:auto;}
     .modal-sm{max-width:420px;}
+    .modal-repetir{max-width:480px;}
+    .rep-resumen{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:4px;}
+    .rep-resumen .rep-linea{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+    .rep-resumen .rep-sub{color:var(--muted);font-size:12px;}
+    .rep-resumen .comp-list{margin-top:4px;}
+    .rep-resumen .badge-sucursal{display:inline-block;background:#F0E6FA;color:#6B3FA0;border:1px solid #D9C2ED;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+    .rep-radios{display:flex;gap:14px;font-size:13px;flex-wrap:wrap;}
+    .rep-radios label{display:flex!important;align-items:center;gap:5px;font-weight:normal!important;text-transform:none!important;letter-spacing:normal!important;font-size:13px!important;color:var(--text)!important;margin:0!important;}
+    .rep-dato{color:var(--muted);}
+    .cupon-toggle{display:flex;justify-content:center;gap:18px;margin-bottom:10px;}
+    .cupon-toggle label{font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--text);text-transform:none;letter-spacing:normal;margin-bottom:0;}
+    .rep-radios input{width:auto!important;padding:0!important;margin:0;flex:none;}
+    .rep-radios label{white-space:nowrap;}
     .modal-header h2{font-size:16px;font-weight:700;}
     .field-group label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:5px;}
     .field-group input,.field-group select,.field-group textarea{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--bg);color:var(--text);outline:none;font-family:inherit;}
@@ -179,9 +192,11 @@
 
 <!-- Modal Repetir -->
 <div class="modal-overlay" id="modalRepetir">
-  <div class="modal modal-sm">
-    <div class="modal-header"><h2>Repetir preparado</h2><button class="modal-close" onclick="cerrarModal('modalRepetir')">✕</button></div>
+  <div class="modal modal-sm modal-repetir">
+    <div class="modal-header"><h2 id="repetirTitulo">Repetir preparado</h2><button class="modal-close" onclick="cerrarModal('modalRepetir')">✕</button></div>
     <div class="modal-body">
+      <div class="rep-resumen" id="rResumen"></div>
+      <div class="modal-sep"></div>
       <div class="cupon-box">
         <label>Tipo de cupón</label>
         <div class="cupon-toggle">
@@ -191,11 +206,15 @@
         <input type="number" id="rCuponViejo" class="cupon-input" placeholder="Número de talonario" min="1" style="display:none;"/>
       </div>
       <div class="modal-sep"></div>
+      <div class="field-row">
+        <div class="field-group"><label>Fecha de recepción</label><input type="date" id="rFecha"/></div>
+        <div class="field-group"><label>Estado</label><select id="rEstado" onchange="this.dataset.tocado='1'"></select></div>
+      </div>
       <div class="field-group">
         <label>¿Mismo cliente?</label>
-        <div style="display:flex;gap:14px;font-size:13px;">
-          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;"><input type="radio" name="rMismoCliente" value="si" checked onchange="toggleMismoClienteRepetir()"/> Sí</label>
-          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;"><input type="radio" name="rMismoCliente" value="no" onchange="toggleMismoClienteRepetir()"/> No</label>
+        <div class="rep-radios">
+          <label><input type="radio" name="rMismoCliente" value="si" checked onchange="toggleMismoClienteRepetir()"/> Sí <span class="rep-dato" id="rClienteActual"></span></label>
+          <label><input type="radio" name="rMismoCliente" value="no" onchange="toggleMismoClienteRepetir()"/> No</label>
         </div>
       </div>
       <div class="field-group" id="rClienteWrap" style="display:none;">
@@ -206,13 +225,28 @@
         </div>
       </div>
       <div class="field-group" id="rTelefonoWrap" style="display:none;">
-        <label>Teléfono <span style="color:var(--danger)">*</span></label>
+        <label>Teléfono <span id="rTelefonoReq" style="color:var(--danger)">*</span></label>
         <input type="text" id="rTelefono" placeholder="Teléfono del cliente" oninput="this.classList.remove('field-invalid')"/>
       </div>
-      <div class="field-group"><label>Precio de venta (ARS)</label><input type="number" id="rPrecio" min="0"/></div>
+      <div class="field-row">
+        <div class="field-group" id="rRecetaWrap"><label>Nro receta</label><input type="number" id="rReceta" min="1"/></div>
+        <div class="field-group"><label>Cantidad de envases</label><input type="number" id="rEnvases" min="1" oninput="actualizarPrecioRepetir()"/></div>
+      </div>
+      <div class="field-group"><label>Para sucursal</label><select id="rSucursal"></select></div>
+      <div class="field-group" id="rMismoPrecioWrap">
+        <label>¿Repetir el precio?</label>
+        <div class="rep-radios">
+          <label><input type="radio" name="rMismoPrecio" value="si" checked onchange="toggleMismoPrecioRepetir()"/> Sí <span class="rep-dato" id="rPrecioAnterior"></span></label>
+          <label><input type="radio" name="rMismoPrecio" value="no" onchange="toggleMismoPrecioRepetir()"/> No</label>
+        </div>
+      </div>
+      <div class="field-row" id="rPrecioWrap" style="display:none;">
+        <div class="field-group"><label>Precio por unidad (ARS)</label><input type="number" id="rPrecioUnidad" min="0" step="any" oninput="syncPrecioDesdeUnidad('r');actualizarEstadoRepetir()"/></div>
+        <div class="field-group"><label>Precio total (ARS)</label><input type="number" id="rPrecioTotal" min="0" step="any" oninput="syncPrecioDesdeTotal('r');actualizarEstadoRepetir()"/></div>
+      </div>
       <div class="field-group"><label>Observaciones</label><textarea id="rObs" rows="2"></textarea></div>
     </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="cerrarModal('modalRepetir')">Cancelar</button><button class="btn btn-primary" id="btnRepetirConfirm" onclick="confirmarRepetir()">↺ Crear preparado</button></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="cerrarModal('modalRepetir')">Cancelar</button><button class="btn btn-primary" id="btnRepetirConfirm" onclick="confirmarRepetir()">↺ Crear e imprimir</button></div>
   </div>
 </div>
 
@@ -498,28 +532,152 @@
   }
 
 
-  function abrirRepetir(id){
-    prepActual=resultadosFiltrados.find(x=>x.id===id);if(!prepActual)return;
-    document.getElementById('rPrecio').value='';
-    document.getElementById('rObs').value='';
+  // ── Repetir ───────────────────────────────────────────────────────────────
+  // Crea un preparado nuevo con la misma fórmula (forma, cantidad, componentes y,
+  // si es de stock, la misma fórmula de stock). Después va al kanban, que enfoca
+  // la tarjeta nueva y la imprime (index.html?nuevo=<id>).
+  const ESTADOS_REPETIR=['Sin precio','En laboratorio','Listo para retirar'];
+  let _repetirPrecioUnidad=null; // precio por envase del preparado original
+
+  async function abrirRepetir(id){
+    const p=resultadosFiltrados.find(x=>x.id===id);if(!p)return;
+    // buscar_preparados no trae la fórmula de stock ni la sucursal.
+    if(!('formula_stock_id' in p) || !('origen_sucursal' in p)){
+      try{
+        const r=await sbGet('preparados_completos?id=eq.'+p.id+'&select=formula_stock_id,formula_stock_nombre,origen_sucursal');
+        if(r.length) Object.assign(p,r[0]);
+      }catch(err){mostrarToast('No se pudo abrir el preparado: '+err.message,'err');return;}
+    }
+    prepActual=p;
+    const esStock=!!p.formula_stock_id;
+    const envases=p.cantidad_envases||1;
+    _repetirPrecioUnidad=p.precio_venta!=null?Number(p.precio_venta)/envases:null;
+
+    document.getElementById('repetirTitulo').textContent='Repetir preparado '+(p.nro_cupon_nuevo!=null?'#'+p.nro_cupon_nuevo:(p.nro_cupon!=null?'T'+p.nro_cupon:''));
+    renderResumenRepetir(p);
+
     document.querySelector('input[name="rTipoCupon"][value="nuevo"]').checked=true;
     document.getElementById('rCuponViejo').value='';
     document.getElementById('rCuponViejo').style.display='none';
+    document.getElementById('btnRepetirConfirm').textContent=textoBtnRepetir();
+    document.getElementById('rFecha').value=new Date().toISOString().slice(0,10);
+
     document.querySelector('input[name="rMismoCliente"][value="si"]').checked=true;
+    document.getElementById('rClienteActual').textContent='('+(p.cliente_nombre||'sin cliente')+')';
     document.getElementById('rClienteInput').value='';
     document.getElementById('rClienteId').value='';
     document.getElementById('rClienteWrap').style.display='none';
     document.getElementById('rTelefono').value='';
     document.getElementById('rTelefono').classList.remove('field-invalid');
     document.getElementById('rTelefonoWrap').style.display='none';
+
+    document.getElementById('rRecetaWrap').style.display=esStock?'none':'';
+    document.getElementById('rReceta').value='';
+    document.getElementById('rEnvases').value=envases;
+
+    const selSuc=document.getElementById('rSucursal');
+    selSuc.innerHTML=opcionesSucursalHtml();
+    if(p.origen_sucursal && ![...selSuc.options].some(o=>o.value===p.origen_sucursal)){const o=document.createElement('option');o.value=o.textContent=p.origen_sucursal;selSuc.appendChild(o);}
+    selSuc.value=p.origen_sucursal||'';
+    aplicarSucursalDeCliente('r',null);
+    if(p.cliente_id) asegurarClientes().then(()=>{ if(prepActual===p && clienteRepetirMismo()) aplicarSucursalDeCliente('r',clientes.find(c=>c.id===p.cliente_id)); }).catch(()=>{});
+
+    const hayPrecio=_repetirPrecioUnidad!=null;
+    document.getElementById('rMismoPrecioWrap').style.display=hayPrecio?'':'none';
+    document.querySelector(`input[name="rMismoPrecio"][value="${hayPrecio?'si':'no'}"]`).checked=true;
+    document.getElementById('rPrecioUnidad').value='';
+    document.getElementById('rPrecioTotal').value='';
+    toggleMismoPrecioRepetir();
+
+    const selEst=document.getElementById('rEstado');
+    if(!selEst.options.length) ESTADOS_REPETIR.forEach(e=>selEst.add(new Option(e,e)));
+    delete selEst.dataset.tocado;
+    actualizarEstadoRepetir();
+
+    // Observaciones del original, sin la nota de cancelación.
+    document.getElementById('rObs').value=(p.observaciones||'').split('\n').filter(l=>!/^\s*CANCELADO:/i.test(l)).join('\n').trim();
+
     abrirModal('modalRepetir');
+    await cargarComponentes(p);
+    if(prepActual===p) renderResumenRepetir(p);
   }
-  function toggleTipoCuponRepetir(){const viejo=document.querySelector('input[name="rTipoCupon"]:checked').value==='viejo';document.getElementById('rCuponViejo').style.display=viejo?'':'none';if(!viejo)document.getElementById('rCuponViejo').value='';}
-  function toggleMismoClienteRepetir(){const distinto=document.querySelector('input[name="rMismoCliente"]:checked').value==='no';document.getElementById('rClienteWrap').style.display=distinto?'':'none';document.getElementById('rTelefonoWrap').style.display=distinto?'':'none';}
+
+  function renderResumenRepetir(p){
+    const esStock=!!p.formula_stock_id;
+    const envases=p.cantidad_envases||1;
+    const fmtArs=v=>'$'+Number(v).toLocaleString('es-AR',{minimumFractionDigits:2});
+    const cant=p.cantidad_total!=null?`${p.cantidad_total}${p.unidad?' '+p.unidad:''}`:'';
+    const linea2=[esStock?'📦 '+(p.formula_stock_nombre||'Fórmula de stock'):'',p.forma_farmaceutica||'',cant,envases+' envase'+(envases===1?'':'s')].filter(Boolean).map(escHtml).join(' · ');
+    const comps=p.componentes||[];
+    const compHtml=comps.length
+      ?`<div class="comp-list">${comps.map(c=>`<div class="comp-item">${escHtml(c.droga_nombre||'')} <span>· ${escHtml(String(c.cantidad??''))} ${escHtml(c.unidad||'')}</span></div>`).join('')}</div>`
+      :'<div class="rep-sub">Cargando componentes…</div>';
+    document.getElementById('rResumen').innerHTML=`
+      <div class="rep-linea">${fmtCupon(p)} <strong>${escHtml(p.cliente_nombre||'Sin cliente')}</strong>${p.origen_sucursal?`<span class="badge-sucursal">${escHtml(p.origen_sucursal)}</span>`:''}</div>
+      <div class="rep-linea rep-sub">${fmtFecha(p.fecha_recepcion)} · ${escHtml(p.estado||'')}${p.precio_venta!=null?' · '+fmtArs(p.precio_venta):''}</div>
+      <div class="rep-linea">${linea2}</div>
+      ${compHtml}`;
+  }
+
+  function clienteRepetirMismo(){return document.querySelector('input[name="rMismoCliente"]:checked').value==='si';}
+  function precioRepetirMismo(){return _repetirPrecioUnidad!=null && document.querySelector('input[name="rMismoPrecio"]:checked').value==='si';}
+
+  // Solo se imprime con cupón nuevo.
+  function textoBtnRepetir(){return document.querySelector('input[name="rTipoCupon"]:checked').value==='nuevo'?'↺ Crear e imprimir':'↺ Crear preparado';}
+  function toggleTipoCuponRepetir(){const viejo=document.querySelector('input[name="rTipoCupon"]:checked').value==='viejo';document.getElementById('rCuponViejo').style.display=viejo?'':'none';if(!viejo)document.getElementById('rCuponViejo').value='';document.getElementById('btnRepetirConfirm').textContent=textoBtnRepetir();}
+  function toggleMismoClienteRepetir(){
+    const mismo=clienteRepetirMismo();
+    document.getElementById('rClienteWrap').style.display=mismo?'none':'';
+    document.getElementById('rTelefonoWrap').style.display=mismo?'none':'';
+    const p=prepActual;
+    if(mismo){
+      const cli=p&&p.cliente_id&&clientes.find(c=>c.id===p.cliente_id);
+      document.getElementById('rSucursal').value=p&&p.origen_sucursal||'';
+      aplicarSucursalDeCliente('r',cli||null);
+    } else {
+      const cliId=document.getElementById('rClienteId').value;
+      const cli=cliId&&clientes.find(c=>c.id===cliId);
+      // El tag que venía forzado por el cliente original no pasa a otro cliente.
+      const orig=p&&p.cliente_id&&clientes.find(c=>c.id===p.cliente_id);
+      if(!cli && orig && orig.sucursal) document.getElementById('rSucursal').value='';
+      aplicarSucursalDeCliente('r',cli||null);
+    }
+  }
+  function toggleMismoPrecioRepetir(){
+    const mismo=precioRepetirMismo();
+    document.getElementById('rPrecioWrap').style.display=mismo?'none':'';
+    actualizarPrecioRepetir();
+  }
+  // Precio total que va a quedar: el mismo precio por envase × envases nuevos,
+  // o lo que se cargue a mano.
+  function precioRepetirTotal(){
+    if(precioRepetirMismo()) return +(_repetirPrecioUnidad*envasesActualesPara('r')).toFixed(2);
+    const v=parseFloat(document.getElementById('rPrecioTotal').value);
+    return isNaN(v)?null:v;
+  }
+  function actualizarPrecioRepetir(){
+    const fmtArs=v=>'$'+Number(v).toLocaleString('es-AR',{minimumFractionDigits:2});
+    if(_repetirPrecioUnidad!=null){
+      const env=envasesActualesPara('r');
+      const total=+(_repetirPrecioUnidad*env).toFixed(2);
+      document.getElementById('rPrecioAnterior').textContent='('+fmtArs(total)+(env>1?` · ${fmtArs(_repetirPrecioUnidad)} c/u`:'')+')';
+    }
+    if(!precioRepetirMismo()) syncPrecioDesdeUnidad('r');
+    actualizarEstadoRepetir();
+  }
+  // Estado por defecto: con precio va a "En laboratorio", sin precio a "Sin precio".
+  // Si se eligió a mano, no se toca.
+  function actualizarEstadoRepetir(){
+    const sel=document.getElementById('rEstado');
+    if(!sel || sel.dataset.tocado) return;
+    sel.value=precioRepetirTotal()!=null?'En laboratorio':'Sin precio';
+  }
 
   async function confirmarRepetir(){
+    const p=prepActual;if(!p)return;
+    const esStock=!!p.formula_stock_id;
     const tipoCupon=document.querySelector('input[name="rTipoCupon"]:checked').value;
-    const mismoCliente=document.querySelector('input[name="rMismoCliente"]:checked').value==='si';
+    const mismoCliente=clienteRepetirMismo();
 
     let cuponViejo=null;
     if(tipoCupon==='viejo'){
@@ -527,17 +685,26 @@
       if(!cuponViejo){mostrarToast('Ingresá el número de talonario','err');return;}
     }
 
-    let clienteId=prepActual.cliente_id;
+    let clienteId=p.cliente_id||null;
     let telVal=null;
     if(!mismoCliente){
       clienteId=document.getElementById('rClienteId').value;
       if(!clienteId){mostrarToast('Elegí un cliente','err');return;}
       const telInput=document.getElementById('rTelefono');
       telVal=telInput.value.trim();
-      if(!telVal){telInput.classList.add('field-invalid');mostrarToast('Completá el teléfono del cliente','err');return;}
+      if(!telVal && !clienteEsSucursal(clienteId)){telInput.classList.add('field-invalid');mostrarToast('Completá el teléfono del cliente','err');return;}
       telInput.classList.remove('field-invalid');
     }
 
+    const envases=parseInt(document.getElementById('rEnvases').value);
+    if(!envases||envases<1){mostrarToast('Ingresá una cantidad de envases válida','err');return;}
+    const precio=precioRepetirTotal();
+    if(!precioRepetirMismo() && document.getElementById('rPrecioTotal').value!=='' && (precio==null||precio<0)){mostrarToast('Precio inválido','err');return;}
+
+    await cargarComponentes(p);
+    if(!(p.componentes||[]).length && !confirm('El preparado original no tiene componentes. ¿Repetirlo igual?')) return;
+
+    const btn=document.getElementById('btnRepetirConfirm');btn.disabled=true;btn.textContent='Creando…';
     let cupon=null;
     if(tipoCupon==='nuevo'){
       try{
@@ -545,11 +712,10 @@
         const resp=await fetchConTimeout(`${SB_URL}/rpc/next_cupon_nuevo`,{method:'POST',headers:h,body:'null'});
         if(!resp.ok){const e=await resp.json().catch(()=>({}));throw new Error(e.message||'HTTP '+resp.status);}
         cupon=await resp.json();
-        if(!cupon && cupon!==0){mostrarToast('Error al obtener número de cupón','err');return;}
-      }catch(e){mostrarToast('Error al obtener número de cupón: '+e.message,'err');return;}
+        if(!cupon && cupon!==0) throw new Error('sin número');
+      }catch(e){mostrarToast('Error al obtener número de cupón: '+e.message,'err');btn.disabled=false;btn.textContent=textoBtnRepetir();return;}
     }
 
-    const btn=document.getElementById('btnRepetirConfirm');btn.disabled=true;btn.textContent='Creando…';
     try{
       if(!mismoCliente && telVal){
         await asegurarClientes();
@@ -559,30 +725,36 @@
           cliActual.telefono=telVal;
         }
       }
-      const p=prepActual;const hoy=new Date().toISOString().slice(0,10);
       const nuevo=await sbPost('preparados',limpiar({
         nro_cupon_nuevo:tipoCupon==='nuevo'?cupon:null,
         nro_cupon:tipoCupon==='viejo'?cuponViejo:null,
+        nro_receta:esStock?null:(parseInt(document.getElementById('rReceta').value)||null),
         cliente_id:clienteId,
-        fecha_recepcion:hoy,
-        estado:'Sin precio',
+        formula_stock_id:esStock?p.formula_stock_id:null,
+        fecha_recepcion:document.getElementById('rFecha').value||new Date().toISOString().slice(0,10),
+        estado:document.getElementById('rEstado').value||'Sin precio',
         forma_farmaceutica:p.forma_farmaceutica,
-        cantidad_envases:p.cantidad_envases||null,
+        // Igual que Cargar: el stock guarda siempre los envases; el normal, solo si son más de 1.
+        cantidad_envases:esStock?envases:(envases>1?envases:null),
         cantidad_total:p.cantidad_total,
         unidad:p.unidad,
-        precio_venta:parseFloat(document.getElementById('rPrecio').value)||null,
-        observaciones:document.getElementById('rObs').value||null
+        precio_venta:precio,
+        observaciones:document.getElementById('rObs').value.trim()||null,
+        origen_sucursal:document.getElementById('rSucursal').value||null
       }));
       const prepId=nuevo[0].id;
       try{
-        for(const c of p.componentes){await sbPost('componentes',limpiar({preparado_id:prepId,droga_id:c.droga_id,cantidad:c.cantidad,unidad:c.unidad}));}
+        for(const c of p.componentes||[]){await sbPost('componentes',limpiar({preparado_id:prepId,droga_id:c.droga_id,cantidad:c.cantidad,unidad:c.unidad}));}
       }catch(errComp){
         try{ await sbDelete('preparados?id=eq.'+prepId); }catch(errRollback){ /* best-effort */ }
         throw errComp;
       }
-      mostrarToast('✓ Preparado creado','ok');cerrarModal('modalRepetir');await cargarTodo();
+      mostrarToast('✓ Preparado creado','ok');
+      // Al kanban: enfoca la tarjeta nueva y la imprime.
+      location.href='index.html?nuevo='+encodeURIComponent(prepId);
+      return;
     }catch(err){mostrarToast('Error: '+err.message,'err');}
-    btn.disabled=false;btn.textContent='↺ Crear preparado';
+    btn.disabled=false;btn.textContent=textoBtnRepetir();
   }
 
 
