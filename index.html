@@ -98,6 +98,8 @@
     .card-chosen { box-shadow: 0 8px 24px rgba(0,0,0,0.18); transform: rotate(1deg); cursor: grabbing; }
     .card-dragging { opacity: 0.9; }
     @keyframes spin{to{transform:rotate(360deg);}}
+    @keyframes cardNueva{0%,100%{box-shadow:0 0 0 0 rgba(117,166,61,0);}50%{box-shadow:0 0 0 5px rgba(117,166,61,0.55);}}
+    .card.card-nueva{border-color:var(--accent);animation:cardNueva 1s ease-in-out 3;}
     .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:300;align-items:center;justify-content:center;padding:16px;}
     .modal-overlay.open{display:flex;}
     .modal{background:var(--surface);border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,0.2);width:100%;max-width:700px;max-height:92vh;overflow-y:auto;}
@@ -818,9 +820,28 @@
     poblarSelect('eEstado', ESTADOS, false);
     document.getElementById('pEstado').value = 'Sin precio';
     document.getElementById('pSucursal').innerHTML = opcionesSucursalHtml();
-    cargarTodo();
+    // Repetir (preparados.html) manda acá con ?nuevo=<id>: se enfoca esa tarjeta y se imprime.
+    const idNuevo = new URLSearchParams(location.search).get('nuevo');
+    if(idNuevo){ history.replaceState(null, '', location.pathname); cardOverrides[idNuevo] = 'expandida'; }
+    cargarTodo().then(() => { if(idNuevo) atenderPreparadoNuevo(idNuevo); });
     cargarFormulasStock();
     suscribirRealtime();
+  }
+
+  async function atenderPreparadoNuevo(id){
+    const prep = preparados.find(p => p.id === id);
+    if(!prep){ mostrarToast('El preparado nuevo no está en el kanban', 'err'); return; }
+    const card = document.querySelector(`#kanbanCols .card[data-id="${CSS.escape(id)}"]`);
+    if(card){
+      card.classList.add('card-nueva');
+      setTimeout(() => card.classList.remove('card-nueva'), 4000);
+      card.scrollIntoView({block:'center'});
+      if(!card.hasAttribute('tabindex')) card.tabIndex = 0; // teclado.js lo pone en el próximo frame
+      Teclado.enfocar(card, {sinScroll:true});
+    }
+    if(prep.nro_cupon_nuevo == null) return; // talonario: no se imprime
+    await cargarComponentes(prep);
+    await imprimirCupones(prep);
   }
 
   // ── Tiempo real: evita tener que tocar "Actualizar" a mano ──────────────
