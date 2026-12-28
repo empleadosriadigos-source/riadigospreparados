@@ -22,7 +22,7 @@ const ESTADO_TAG_SUCURSAL = {
   'Listo para retirar': 'Para retirar',
   'Entregado': 'Entregado'
 };
-const FORMAS    = ['Solución','Loción','Crema','Crema de enjuague','Ungüento','Gel','Spray','Shampoo','Cápsulas','Suspensión','Jarabe','Gotas','Polvo','Sobres','Oro Base','Glóbulos'];
+const FORMAS    = ['Solución','Loción','Emulsión','Crema','Crema de enjuague','Ungüento','Gel','Spray','Shampoo','Cápsulas','Suspensión','Jarabe','Gotas','Polvo','Sobres','Oro Base','Glóbulos'];
 const UNIDADES  = ['ml','g','mg','unidades','UI'];
 const UNID_COMP = ['ml','g','mg','%','‰','mcg','UI','c.s.p','mg/ml','g/ml','mcg/ml','UI/ml'];
 
@@ -30,10 +30,10 @@ const UNID_COMP = ['ml','g','mg','%','‰','mcg','UI','c.s.p','mg/ml','g/ml','mc
 const FORMA_UNIDAD = {
   'Solución':'ml','Loción':'ml','Spray':'ml','Shampoo':'ml','Suspensión':'ml','Jarabe':'ml','Gotas':'ml',
   'Cápsulas':'unidades','Sobres':'unidades',
-  'Crema':null,'Crema de enjuague':null,'Ungüento':null,'Gel':null,'Polvo':null,'Oro Base':null,'Glóbulos':null
+  'Emulsión':null,'Crema':null,'Crema de enjuague':null,'Ungüento':null,'Gel':null,'Polvo':null,'Oro Base':null,'Glóbulos':null
 };
 const FORMA_UNIDAD_BLOQUEADA = ['Solución','Loción','Spray','Shampoo','Suspensión','Jarabe','Gotas','Cápsulas','Sobres'];
-const FORMA_UNIDAD_OPCIONES = {'Crema':['g','mg','UI'],'Crema de enjuague':['g','mg','UI'],'Ungüento':['g','mg','UI'],'Gel':['g','mg','UI'],'Polvo':['g','mg','UI'],'Oro Base':['g','mg','UI'],'Glóbulos':['g','mg','UI']};
+const FORMA_UNIDAD_OPCIONES = {'Emulsión':['ml','g'],'Crema':['g','mg','UI'],'Crema de enjuague':['g','mg','UI'],'Ungüento':['g','mg','UI'],'Gel':['g','mg','UI'],'Polvo':['g','mg','UI'],'Oro Base':['g','mg','UI'],'Glóbulos':['g','mg','UI']};
 
 // Sucursales que hacen pedidos (mismo texto que usuarios_autorizados.sucursal y
 // preparados.origen_sucursal). Un preparado con origen_sucursal sale con el tag,
